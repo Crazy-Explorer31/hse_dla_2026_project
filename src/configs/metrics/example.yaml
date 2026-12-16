@@ -1,21 +1,6 @@
-device: "auto"
-train: # metrics that are calculated during training
-  - _target_: src.metrics.ExampleMetric
-    metric:
-      _target_: torchmetrics.classification.MulticlassAccuracy
-      num_classes: 10
-    device: ${metrics.device}
-    name: "TRAIN_MulticlassAccuracy" # just an example to see difference
-inference: # metrics that are calculated during inference (eval)
-  - _target_: src.metrics.ExampleMetric
-    metric:
-      _target_: torchmetrics.classification.MulticlassAccuracy
-      num_classes: 10
-    device: ${metrics.device}
-    name: "MulticlassAccuracy"
-  - _target_: src.metrics.ExampleMetric
-    metric:
-      _target_: torchmetrics.classification.MulticlassAccuracy
-      num_classes: 10
-    device: ${metrics.device}
-    name: "MulticlassAccuracy2.0"
+train: [] # на обучении WER/CER на каждом батче не считаем, чтобы не тормозить тренировку
+inference: # метрики, которые считаются на валидации (eval) и при запуске inference.py
+  - _target_: src.metrics.ArgmaxCERMetric
+    name: "CER_(Argmax)"
+  - _target_: src.metrics.ArgmaxWERMetric
+    name: "WER_(Argmax)"

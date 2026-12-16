@@ -1,35 +1,62 @@
+import re
+
 import torch
+from jiwer import cer, wer
+from torch import Tensor
 
 from src.metrics.base_metric import BaseMetric
+from text_encoder.ctc_text_encoder import CTCTextEncoder
 
 
-class ExampleMetric(BaseMetric):
-    def __init__(self, metric, device, *args, **kwargs):
-        """
-        Example of a nested metric class. Applies metric function
-        object (for example, from TorchMetrics) on tensors.
+def normalize_text(text: str) -> str:
+    return re.sub(r"[^a-z' ]", "", text.lower()).strip()
 
-        Notice that you can define your own metric calculation functions
-        inside the '__call__' method.
 
-        Args:
-            metric (Callable): function to calculate metrics.
-            device (str): device for the metric calculation (and tensors).
-        """
+class ArgmaxCERMetric(BaseMetric):
+    def __init__(self, text_encoder=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if device == "auto":
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.metric = metric.to(device)
+        self.text_encoder = (
+            text_encoder if text_encoder is not None else CTCTextEncoder()
+        )
 
-    def __call__(self, logits: torch.Tensor, labels: torch.Tensor, **kwargs):
-        """
-        Metric calculation logic.
+    def __call__(
+        self, log_probs: Tensor, log_probs_length: Tensor, text: list[str], **kwargs
+    ) -> float:
+        predictions = torch.argmax(log_probs.cpu(), dim=-1).numpy()
+        lengths = log_probs_length.detach().cpu().numpy()
 
-        Args:
-            logits (Tensor): model output predictions.
-            labels (Tensor): ground-truth labels.
-        Returns:
-            metric (float): calculated metric.
-        """
-        classes = logits.argmax(dim=-1)
-        return self.metric(classes, labels)
+        refs, hyps = [], []
+        for pred_seq, length, target_text in zip(predictions, lengths, text):
+            clean_ref = normalize_text(target_text)
+            if not clean_ref:
+                continue
+            pred_text = self.text_encoder.ctc_decode(pred_seq[:length]).strip()
+            refs.append(clean_ref)
+            hyps.append(pred_text)
+
+        return cer(refs, hyps) if refs else 0.0
+
+
+class ArgmaxWERMetric(BaseMetric):
+    def __init__(self, text_encoder=None, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.text_encoder = (
+            text_encoder if text_encoder is not None else CTCTextEncoder()
+        )
+
+    def __call__(
+        self, log_probs: Tensor, log_probs_length: Tensor, text: list[str], **kwargs
+    ) -> float:
+        predictions = torch.argmax(log_probs.cpu(), dim=-1).numpy()
+        lengths = log_probs_length.detach().cpu().numpy()
+
+        refs, hyps = [], []
+        for pred_seq, length, target_text in zip(predictions, lengths, text):
+            clean_ref = normalize_text(target_text)
+            if not clean_ref:
+                continue
+            pred_text = self.text_encoder.ctc_decode(pred_seq[:length]).strip()
+            refs.append(clean_ref)
+            hyps.append(pred_text)
+
+        return wer(refs, hyps) if refs else 0.0

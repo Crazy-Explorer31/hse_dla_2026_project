@@ -1,0 +1,9 @@
+_target_: src.model.DeepSpeech2Model
+input_dim: 257
+num_classes: 29
+rnn_type: "gru"
+num_rnn_layers: 3
+rnn_hidden_dim: 512
+bidirectional: True
+dropout_p: 0.1
+activation: "hardtanh"

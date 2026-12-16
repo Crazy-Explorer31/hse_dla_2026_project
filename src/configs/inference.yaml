@@ -1,13 +1,14 @@
 defaults:
-  - model: baseline
+  - model: deepspeech2
   - metrics: example
-  - datasets: example_eval # we do not want to run inference on training data
+  - datasets: ljspeech
   - dataloader: example
   - transforms: example
   - _self_
+
 inferencer:
-  device_tensors: ["data_object", "labels"] # which tensors should be on device (ex. GPU)
-  device: auto # device name or "auto"
-  save_path: "example" # any name here, can be a dataset name
+  device_tensors: ["spectrogram", "text_encoded"] # обязательно для переноса батча на GPU
+  device: auto
+  save_path: "test" # папка внутри data/saved/ для сохранения предсказаний
   seed: 1
-  from_pretrained: "saved/model_best.pth" # path to the pretrained model
+  from_pretrained: "saved/testing/model_best.pth" # путь к вашему сохраненному чекпоинту

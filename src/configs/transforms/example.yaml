@@ -1,4 +1,25 @@
-defaults:
-  - batch_transforms: example
-  - instance_transforms: example
-  - _self_
+batch_transforms:
+  train: null
+  inference: null
+
+instance_transforms:
+  train:
+    get_spectrogram:
+      _target_: torchvision.transforms.v2.Compose
+      transforms:
+        - _target_: torchaudio.transforms.Spectrogram
+          n_fft: 512
+          win_length: 441
+          hop_length: 220
+          power: 2.0
+        - _target_: src.transforms.Log1p
+  inference:
+    get_spectrogram:
+      _target_: torchvision.transforms.v2.Compose
+      transforms:
+        - _target_: torchaudio.transforms.Spectrogram
+          n_fft: 512
+          win_length: 441
+          hop_length: 220
+          power: 2.0
+        - _target_: src.transforms.Log1p

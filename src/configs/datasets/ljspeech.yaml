@@ -1,0 +1,17 @@
+train:
+  _target_: src.datasets.LJSpeechDataset
+  root: "./data"
+  part: "train"
+  instance_transforms: ${transforms.instance_transforms.train}
+
+val:
+  _target_: src.datasets.LJSpeechDataset
+  root: "./data"
+  part: "test"
+  instance_transforms: ${transforms.instance_transforms.inference}
+
+test:
+  _target_: src.datasets.LJSpeechDataset
+  root: "./data"
+  part: "test"
+  instance_transforms: ${transforms.instance_transforms.inference}
